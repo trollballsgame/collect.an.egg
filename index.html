@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Egg Hatching Game - Now with Crafting!</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      text-align: center;
+      color: white;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      margin-bottom: 30px;
+    }
+
+    #display {
+      font-size: 20px;
+      margin-bottom: 20px;
+      background: rgba(255,255,255,0.9);
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: bold;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .main-controls {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .main-controls button {
+      background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+      border: none;
+      color: white;
+      padding: 12px 24px;
+      margin: 0 10px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .main-controls button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+
+    .eggs, .eggpacks, .inventory, .crafting {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 15px;
+    }
+
+    .egg, .eggpack, .inv-item, .recipe {
+      border: none;
+      padding: 20px;
+      margin: 0;
+      border-radius: 15px;
+      background: rgba(255,255,255,0.95);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .egg:hover, .eggpack:hover, .inv-item:hover, .recipe:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+
+    .egg h3, .eggpack h3, .inv-item h3, .recipe h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .egg p, .eggpack p, .inv-item p, .recipe p {
+      margin: 8px 0;
+      color: #555;
+    }
+
+    button {
+      background: linear-gradient(45deg, #4ecdc4, #44a08d);
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      margin-top: 10px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .controls {
+      margin-top: 30px;
+      padding: 20px;
+      background: rgba(255,255,255,0.9);
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .controls h3 {
+      margin-top: 0;
+      color: #333;
+    }
+
+    input {
+      padding: 10px;
+      margin-right: 10px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #4ecdc4;
+    }
+
+    .section-hidden {
+      display: none;
+    }
+
+    .rainbow-glow {
+      animation: rainbow 2s linear infinite;
+    }
+
+    @keyframes rainbow {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+
+    .crafting-workspace {
+      background: rgba(255,255,255,0.9);
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .selected-eggs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 15px 0;
+      min-height: 50px;
+      border: 2px dashed #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(0,0,0,0.05);
+    }
+
+    .selected-egg {
+      background: linear-gradient(45deg, #4ecdc4, #44a08d);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .selected-egg:hover {
+      background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+    }
+
+    .recipe {
+      border-left: 4px solid #4ecdc4;
+    }
+
+    .recipe.craftable {
+      border-left-color: #44a08d;
+      background: rgba(76, 175, 80, 0.1);
+    }
+
+    .recipe.helper {
+      border-left-color: #FFD700;
+      background: rgba(255, 215, 0, 0.1);
+    }
+
+    .recipe.helper.craftable {
+      border-left-color: #FFA500;
+      background: rgba(255, 165, 0, 0.1);
+    }
+
+    .ingredient-list {
+      background: rgba(0,0,0,0.05);
+      padding: 10px;
+      border-radius: 8px;
+      margin: 10px 0;
+      font-size: 14px;
+    }
+
+    .craft-btn {
+      background: linear-gradient(45deg, #FFD700, #FFA500);
+      color: #8B4513;
+    }
+
+    .craft-btn:hover:not(:disabled) {
+      background: linear-gradient(45deg, #FFA500, #FFD700);
+    }
+
+    .helper-btn {
+      background: linear-gradient(45deg, #9370DB, #8A2BE2);
+      color: white;
+    }
+
+    .helper-btn:hover:not(:disabled) {
+      background: linear-gradient(45deg, #8A2BE2, #9370DB);
+    }
+
+    .sell-btn {
+      background: linear-gradient(45deg, #32CD32, #228B22);
+    }
+
+    .sell-btn:hover:not(:disabled) {
+      background: linear-gradient(45deg, #228B22, #32CD32);
+    }
+  </style>
+</head>
+<body>
+  <h1>🥚 Egg Hatching Game 🐣</h1>
+
+  <div id="display"></div>
+
+  <div class="main-controls">
+    <button onclick="toggleeggs()">Toggle Eggs</button>
+    <button onclick="togglepacks()">Toggle Packs</button>
+    <button onclick="toggleinventory()">Toggle Inventory</button>
+    <button onclick="togglecrafting()">Toggle Crafting</button>
+  </div>
+
+  <div class="eggs"></div>
+  <div class="eggpacks"></div>
+  
+  <div class="inventory section-hidden">
+    <div style="grid-column: 1/-1;">
+      <h2 style="text-align: center; color: white; margin: 0 0 20px;">🎒 Your Inventory</h2>
+    </div>
+  </div>
+
+  <div class="crafting section-hidden">
+    <div style="grid-column: 1/-1;">
+      <h2 style="text-align: center; color: white; margin: 0 0 20px;">🔨 Crafting Workshop</h2>
+      <div class="crafting-workspace">
+        <h3>🧪 Custom Recipe Creator</h3>
+        <p>Select eggs from your inventory to create valuable items!</p>
+        <div class="selected-eggs" id="selectedEggs">
+          <span style="color: #999; font-style: italic;">Click eggs from your inventory to add them here...</span>
+        </div>
+        <button onclick="craftCustomItem()" class="craft-btn">✨ Craft Item</button>
+        <button onclick="clearSelection()">🗑️ Clear Selection</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <h3>Developer Commands</h3>
+    <input type="text" id="command" placeholder="Command (buy, setcoins, addcoins)" />
+    <input type="text" id="input" placeholder="Argument" />
+    <button id="run">Run Command</button>
+  </div>
+
+  <script>
+    let coins = 20;
+    let buys = 0;
+    let inventory = {};
+    let craftedItems = {};
+    let selectedEggsForCrafting = [];
+    let activeHelpers = {};
+
+    // Helper functions for buff system
+    function isHelperActive(helperName) {
+      return activeHelpers[helperName] && activeHelpers[helperName] > Date.now();
+    }
+
+    function activateHelper(helperName, duration = 300000) { // 5 minutes default
+      activeHelpers[helperName] = Date.now() + duration;
+      updatetext();
+    }
+
+    function getValueMultiplier() {
+      let multiplier = 1;
+      if (isHelperActive('Lucky Charm')) multiplier *= 1.85;
+      return multiplier;
+    }
+
+    function getGoldenChanceMultiplier() {
+      let multiplier = 1;
+      if (isHelperActive('Fortune Elixir')) multiplier *= 2;
+      return multiplier;
+    }
+
+    function getTimeMultiplier() {
+      let multiplier = 1;
+      if (isHelperActive('Speed Potion')) multiplier *= 0.5;
+      if (isHelperActive('rapid jug')) multiplier *= 0.15;
+      return multiplier;
+    }
+
+    function playExplosionSound() {
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Create explosion sound using noise and filters
+        const duration = 1.2;
+        const sampleRate = audioContext.sampleRate;
+        const frameCount = duration * sampleRate;
+        
+        const buffer = audioContext.createBuffer(1, frameCount, sampleRate);
+        const channelData = buffer.getChannelData(0);
+        
+        // Generate explosion noise with decay envelope
+        for (let i = 0; i < frameCount; i++) {
+          const t = i / sampleRate;
+          const envelope = Math.exp(-t * 3); // Exponential decay
+          const noise = (Math.random() * 2 - 1) * envelope;
+          
+          // Add low-frequency rumble
+          const rumble = Math.sin(2 * Math.PI * 50 * t) * envelope * 0.3;
+          
+          channelData[i] = (noise * 0.7 + rumble) * 0.8;
+        }
+        
+        const source = audioContext.createBufferSource();
+        source.buffer = buffer;
+        
+        // Add low-pass filter for more realistic sound
+        const filter = audioContext.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 2000;
+        filter.Q.value = 1;
+        
+        source.connect(filter);
+        filter.connect(audioContext.destination);
+        
+        source.start();
+      } catch (error) {
+        console.log("Audio playback not supported or failed:", error);
+      }
+    }
+
+    const date = new Date()
+    const year = date.getFullYear();
+
+    const eggs = [
+      { name: "common egg", price: 15, delay: 10000, value: 20, color: "#8B7355" },
+      { name: "uncommon egg", price: 30, delay: 15000, value: 50, color: "#4A90E2" },
+      { name: "rare egg", price: 50, delay: 20000, value: 100, color: "#7B68EE" },
+      { name: "epic egg", price: 100, delay: 30000, value: 200, color: "#FF6B35" },
+      { name: "legendary egg", price: 200, delay: 60000, value: 500, color: "#FFD700" },
+      { name: "phoenix egg", price: 500, delay: 120000, value: 1000, color: "#FF4500" },
+      { name: "mythical egg", price: 1000, delay: 300000, value: 5000, color: "#9932CC" },
+      { name: "crystal egg", price: 75, delay: 25000, value: 150, color: "#E0FFFF" },
+      { name: "shadow egg", price: 80, delay: 35000, value: 180, color: "#2F2F2F" },
+      { name: "ice egg", price: 90, delay: 28000, value: 160, color: "#B0E0E6" },
+      { name: "fire egg", price: 120, delay: 32000, value: 220, color: "#DC143C" },
+      { name: "earth egg", price: 85, delay: 26000, value: 170, color: "#8FBC8F" },
+      { name: "wind egg", price: 110, delay: 24000, value: 200, color: "#87CEEB" },
+      { name: "thunder egg", price: 150, delay: 40000, value: 280, color: "#483D8B" },
+      { name: "ocean egg", price: 140, delay: 38000, value: 260, color: "#006994" },
+      { name: "forest egg", price: 95, delay: 29000, value: 190, color: "#228B22" },
+      { name: "desert egg", price: 105, delay: 31000, value: 210, color: "#DAA520" },
+      { name: "dragon egg", price: 400, delay: 90000, value: 800, color: "#8B0000" },
+      { name: "unicorn egg", price: 350, delay: 75000, value: 700, color: "#FFB6C1" },
+      { name: "griffin egg", price: 300, delay: 70000, value: 600, color: "#CD853F" },
+      { name: "hydra egg", price: 450, delay: 100000, value: 900, color: "#006400" },
+      { name: "kraken egg", price: 500, delay: 110000, value: 950, color: "#191970" },
+      { name: "starlight egg", price: 250, delay: 55000, value: 450, color: "#F0F8FF" },
+      { name: "moonbeam egg", price: 220, delay: 50000, value: 400, color: "#C0C0C0" },
+      { name: "sunburst egg", price: 280, delay: 65000, value: 520, color: "#FFA500" },
+      { name: "nebula egg", price: 600, delay: 150000, value: 1200, color: "#663399" },
+      { name: "void egg", price: 800, delay: 200000, value: 1800, color: "#0B0B0B" },
+      { name: "jade egg", price: 160, delay: 42000, value: 300, color: "#00A86B" },
+      { name: "ruby egg", price: 180, delay: 45000, value: 350, color: "#E0115F" },
+      { name: "sapphire egg", price: 170, delay: 44000, value: 320, color: "#0F52BA" },
+      { name: "emerald egg", price: 190, delay: 47000, value: 380, color: "#50C878" },
+      { name: "diamond egg", price: 600, delay: 140000, value: 1100, color: "#B9F2FF" },
+      { name: "toxic egg", price: 130, delay: 36000, value: 240, color: "#ADFF2F" },
+      { name: "radioactive egg", price: 200, delay: 48000, value: 420, color: "#CCFF00" },
+      { name: "magnetic egg", price: 155, delay: 41000, value: 290, color: "#36454F" },
+      { name: "prismatic egg", price: 320, delay: 68000, value: 640, color: "#FF1493" },
+      { name: "holographic egg", price: 380, delay: 78000, value: 760, color: "#40E0D0" },
+      { name: "ancient egg", price: 250, delay: 58000, value: 480, color: "#8B4513" },
+      { name: "cursed egg", price: 300, delay: 72000, value: 580, color: "#800080" },
+      { name: "blessed egg", price: 280, delay: 62000, value: 540, color: "#FFFACD" },
+      { name: "time egg", price: 750, delay: 180000, value: 1500, color: "#4B0082" },
+      { name: "space egg", price: 700, delay: 170000, value: 1400, color: "#2F4F4F" },
+      { name: "steampunk egg", price: 240, delay: 52000, value: 460, color: "#B87333" },
+      { name: "cybernetic egg", price: 330, delay: 74000, value: 660, color: "#00FFFF" },
+      { name: "bio egg", price: 210, delay: 49000, value: 410, color: "#9AFF9A" },
+      { name: "plasma egg", price: 480, delay: 105000, value: 960, color: "#FF00FF" },
+      { name: "quantum egg", price: 900, delay: 220000, value: 2000, color: "#8A2BE2" },
+      { name: "spirit egg", price: 260, delay: 56000, value: 500, color: "#F5F5DC" },
+      { name: "demon egg", price: 400, delay: 85000, value: 820, color: "#8B0000" },
+      { name: "angel egg", price: 350, delay: 80000, value: 720, color: "#FFFAF0" },
+      { name: "elemental egg", price: 320, delay: 66000, value: 620, color: "#FF8C00" },
+      { name: "chaos egg", price: 650, delay: 160000, value: 1300, color: "#8B008B" },
+      { name: "winter egg", price: 135, delay: 37000, value: 250, color: "#E6E6FA" },
+      { name: "spring egg", price: 125, delay: 34000, value: 230, color: "#98FB98" },
+      { name: "summer egg", price: 145, delay: 39000, value: 270, color: "#FFFFE0" },
+      { name: "autumn egg", price: 140, delay: 38000, value: 260, color: "#D2691E" },
+      { name: "cosmic egg", price: 1200, delay: 360000, value: 6000, color: "#191970" },
+      { name: "primordial egg", price: 1500, delay: 450000, value: 8000, color: "#2F4F4F" },
+      { name: "infinity egg", price: 2000, delay: 600000, value: 12000, color: "#000000" },
+      { name: "rainbow egg", price: 3000, delay: 900000, value: 20000, color: "#FF69B4" },
+      { name: "golden egg", price: 5000, delay: 1200000, value: 50000, color: "#FFD700" },
+      { name: "platinum egg", price: 7500, delay: 1500000, value: 100000, color: "#E5E4E2" },
+      { name: "diamond egg", price: 10000, delay: 1800000, value: 200000, color: "#B9F2FF" },
+      { name: "easter egg", price: year, delay: 69420, value: 6769, color: "#000000" },
+      { name: "mystic egg", price: 2000, delay: 300000, value: 5000, color: "#8A2BE2" },
+      { name: "speedy egg", price: 5555, delay: 5000, value: 10000, color: "#FF4500" },
+      { name: "plutonium egg", price: 7500, delay: 10000, value: 15000, color: "#00FF00" }
+    ];
+
+    const eggpacks = [
+      { name: "starter pack", price: 100, eggs: ["common egg", "uncommon egg", "rare egg"], rainbow: false },
+      { name: "adventurer pack", price: 250, eggs: ["epic egg", "legendary egg", "phoenix egg"], rainbow: false },
+      { name: "mythical pack", price: 500, eggs: ["mythical egg", "crystal egg", "shadow egg"], rainbow: false },
+      { name: "elemental pack", price: 300, eggs: ["ice egg", "fire egg", "earth egg", "wind egg"], rainbow: false },
+      { name: "legend pack", price: 1000, eggs: ["dragon egg", "unicorn egg", "griffin egg"], rainbow: false },
+      { name: "cosmic pack", price: 2000, eggs: ["nebula egg", "void egg", "starlight egg"], rainbow: false },
+      { name: "special pack", price: 1500, eggs: ["moonbeam egg", "sunburst egg", "holographic egg"], rainbow: false },
+      { name: "rainbow special pack", price: 5000, eggs: ["prismatic egg", "cosmic egg", "holographic egg"], rainbow: true },
+      { name: "seasonal pack", price: 600, eggs: ["winter egg", "spring egg", "summer egg", "autumn egg"], rainbow: false },
+      { name: "rainbow seasonal pack", price: 1200, eggs: ["winter egg", "spring egg", "summer egg", "autumn egg"], rainbow: true },
+      { name: "mythical legends pack", price: 3000, eggs: ["kraken egg", "dragon egg", "griffin egg"], rainbow: false }
+    ];
+
+    const recipes = [
+      { name: "spacetime", ingredients: ["space egg", "time egg", "cosmic egg", "plutonium egg"], value: 10e9, description: "⏅", type: "seller"},
+      { name: "Elemental Orb", ingredients: ["fire egg", "ice egg", "earth egg", "wind egg"], value: 1200, description: "A powerful orb containing all four elements", type: "seller" },
+      { name: "Dragon Scale Armor", ingredients: ["dragon egg", "phoenix egg", "fire egg"], value: 3000, description: "Legendary armor forged from dragon essence", type: "seller" },
+      { name: "Crystal Prism", ingredients: ["crystal egg", "uncommon egg", "rare egg"], value: 800, description: "A beautiful prism that refracts light", type: "seller" },
+      { name: "bomb", ingredients: ["toxic egg", "radioactive egg", "prismatic egg", "plutonium egg"], value: 7500, description: '"kaboom?" "yes we go kaboom" *spontaniously combusts*', type: "seller"},
+      { name: "four seasons", ingredients: ["winter egg", "spring egg", "summer egg", "autumn egg"], value: 1500, description: "A collection of eggs representing the four seasons", type: "seller" },
+      { name: "Lucky Charm", ingredients: ["golden egg", "rainbow egg"], value: 85, description: "Increases egg values by 85% for 5 minutes", type: "helper" },
+      { name: "Speed Potion", ingredients: ["speedy egg", "wind egg", "thunder egg"], value: 50, description: "Reduces hatching time by 50% for 5 minutes", type: "helper" },
+      { name: "Fortune Elixir", ingredients: ["legendary egg", "mystic egg", "starlight egg"], value: 100, description: "Doubles golden egg chance for 5 minutes", type: "helper" },
+      { name: "easter egg", ingredients: ["easter egg", "spring egg", "mystic egg"], value: 275, description: "not actually an easter egg", type: "seller"},
+      { name: "rapid jug", ingredients: ["speedy egg", "thunder egg", "plutonium egg"], value: 100, description: "Reduces hatching time to 15% for 5 minutes", type: "helper" }
+    ];
+
+    function gebqs(selector) {
+      return document.querySelector(selector);
+    }
+
+    function addToInventory(eggName, count = 1) {
+      if (!inventory[eggName]) inventory[eggName] = 0;
+      inventory[eggName] += count;
+      updateInventoryDisplay();
+    }
+
+    function removeFromInventory(eggName, count = 1) {
+      if (inventory[eggName] && inventory[eggName] >= count) {
+        inventory[eggName] -= count;
+        if (inventory[eggName] <= 0) delete inventory[eggName];
+        updateInventoryDisplay();
+        return true;
+      }
+      return false;
+    }
+
+    function updatetext() {
+      coins = Number(coins);
+      const totalItems = Object.keys(craftedItems).reduce((sum, item) => sum + craftedItems[item], 0);
+      
+      let activeBuffs = [];
+      if (isHelperActive('Lucky Charm')) activeBuffs.push('💰+85%');
+      if (isHelperActive('Speed Potion')) activeBuffs.push('⚡️-50%');
+      if (isHelperActive('Fortune Elixir')) activeBuffs.push('🍀x2');
+      if (isHelperActive('rapid jug')) activeBuffs.push('⚡️-85%');
+      
+      const buffText = activeBuffs.length > 0 ? ` | 🌟 Active: ${activeBuffs.join(' ')}` : '';
+      
+      gebqs("#display").innerHTML = `💰 Coins: ${coins.toFixed(2)} | 🐣 Hatches: ${buys} | 🎒 Inventory: ${Object.keys(inventory).length} types | 🔨 Crafted: ${totalItems} items${buffText}`;
+    }
+
+    function toggleeggs() { 
+      const section = gebqs(".eggs");
+      if (section) section.classList.toggle("section-hidden"); 
+    }
+    
+    function togglepacks() { 
+      const section = gebqs(".eggpacks");
+      if (section) section.classList.toggle("section-hidden"); 
+    }
+    
+    function toggleinventory() { 
+      const section = gebqs(".inventory");
+      if (section) section.classList.toggle("section-hidden"); 
+    }
+    
+    function togglecrafting() { 
+      const section = gebqs(".crafting");
+      if (section) section.classList.toggle("section-hidden"); 
+    }
+
+    function addCoins(amount) { 
+      coins = Number(coins) + Number(amount); 
+      updatetext(); 
+    }
+    
+    function setCoins(amount) { 
+      coins = Math.max(0, Number(amount)); 
+      updatetext(); 
+    }
+
+    function addEggToSelection(eggName) {
+      if (inventory[eggName] && inventory[eggName] > 0) {
+        selectedEggsForCrafting.push(eggName);
+        updateSelectedEggsDisplay();
+      }
+    }
+
+    function removeEggFromSelection(index) {
+      selectedEggsForCrafting.splice(index, 1);
+      updateSelectedEggsDisplay();
+    }
+
+    function clearSelection() {
+      selectedEggsForCrafting = [];
+      updateSelectedEggsDisplay();
+    }
+
+    function updateSelectedEggsDisplay() {
+      const container = gebqs("#selectedEggs");
+      if (!container) return;
+      
+      if (selectedEggsForCrafting.length === 0) {
+        container.innerHTML = '<span style="color: #999; font-style: italic;">Click eggs from your inventory to add them here...</span>';
+      } else {
+        container.innerHTML = selectedEggsForCrafting.map((egg, index) => 
+          `<div class="selected-egg" onclick="removeEggFromSelection(${index})">${egg} ❌</div>`
+        ).join('');
+      }
+    }
+
+    function craftCustomItem() {
+      if (selectedEggsForCrafting.length === 0) {
+        alert("❌ Please select eggs to craft!");
+        return;
+      }
+
+      const eggCounts = {};
+      selectedEggsForCrafting.forEach(egg => {
+        eggCounts[egg] = (eggCounts[egg] || 0) + 1;
+      });
+
+      for (const eggName in eggCounts) {
+        if (!inventory[eggName] || inventory[eggName] < eggCounts[eggName]) {
+          alert(`❌ Not enough ${eggName} in inventory!`);
+          return;
+        }
+      }
+
+      for (const eggName in eggCounts) {
+        removeFromInventory(eggName, eggCounts[eggName]);
+      }
+
+      const baseValue = selectedEggsForCrafting.reduce((sum, eggName) => {
+        const egg = eggs.find(e => e.name === eggName);
+        return sum + (egg ? egg.value : 0);
+      }, 0);
+
+      const multiplier = 1.5 + (selectedEggsForCrafting.length * 0.1);
+      const finalValue = Math.floor(baseValue * multiplier);
+      
+      const itemName = `Custom ${selectedEggsForCrafting.length}-Egg Creation`;
+      
+      if (!craftedItems[itemName]) craftedItems[itemName] = 0;
+      craftedItems[itemName]++;
+
+      coins += finalValue;
+      updatetext();
+      clearSelection();
+
+      alert(`✨ Crafted ${itemName}!\nValue: ${finalValue} coins\nSold automatically!`);
+    }
+
+    function craftRecipe(recipe) {
+      const canCraft = recipe.ingredients.every(ingredient => 
+        inventory[ingredient] && inventory[ingredient] > 0
+      );
+
+      if (!canCraft) {
+        alert(`❌ You need: ${recipe.ingredients.join(", ")}`);
+        return;
+      }
+
+      recipe.ingredients.forEach(ingredient => {
+        removeFromInventory(ingredient, 1);
+      });
+
+      if (!craftedItems[recipe.name]) craftedItems[recipe.name] = 0;
+      craftedItems[recipe.name]++;
+
+      if (recipe.type === "seller") {
+        // Special sound effect for bomb
+        if (recipe.name.toLowerCase() === "bomb") {
+          playExplosionSound();
+          setTimeout(() => {
+            alert(`💥 BOOM! Crafted ${recipe.name}!\nValue: ${recipe.value} coins\nSold automatically! 💥`);
+          }, 100);
+        } else {
+          alert(`✨ Crafted ${recipe.name}!\nValue: ${recipe.value} coins\nSold automatically!`);
+        }
+        coins += recipe.value;
+        updatetext();
+      } else if (recipe.type === "helper") {
+        activateHelper(recipe.name);
+        updatetext();
+        alert(`✨ Crafted ${recipe.name}!\n${recipe.description}\nBuff activated for 5 minutes!`);
+      }
+    }
+
+    function updateInventoryDisplay() {
+      const container = gebqs(".inventory");
+      if (!container) return;
+
+      const items = container.querySelectorAll('.inv-item');
+      items.forEach(item => item.remove());
+
+      Object.entries(inventory).forEach(([eggName, count]) => {
+        const egg = eggs.find(e => e.name === eggName);
+        if (!egg) return;
+
+        const invItem = document.createElement("div");
+        invItem.classList.add("inv-item");
+        invItem.innerHTML = `
+          <h3 style="color:${egg.color}">${eggName} 🥚</h3>
+          <p>📦 Quantity: ${count}</p>
+          <p>💎 Value: ${egg.value} coins each</p>
+          <button onclick="addEggToSelection('${eggName}')">➕ Add to Crafting</button>
+          <button onclick="sellEgg('${eggName}')" class="sell-btn">💰 Sell One</button>
+        `;
+        container.appendChild(invItem);
+      });
+    }
+
+    function sellEgg(eggName) {
+      if (inventory[eggName] && inventory[eggName] > 0) {
+        const egg = eggs.find(e => e.name === eggName);
+        if (egg) {
+          removeFromInventory(eggName, 1);
+          const sellValue = Math.floor(egg.value * getValueMultiplier());
+          coins += sellValue;
+          updatetext();
+          alert(`💰 Sold ${eggName} for ${sellValue} coins!`);
+        }
+      }
+    }
+
+    function updateCraftingDisplay() {
+      const container = gebqs(".crafting");
+      if (!container) return;
+
+      const items = container.querySelectorAll('.recipe');
+      items.forEach(item => item.remove());
+
+      recipes.forEach(recipe => {
+        const canCraft = recipe.ingredients.every(ingredient => 
+          inventory[ingredient] && inventory[ingredient] > 0
+        );
+
+        const recipeElement = document.createElement("div");
+        recipeElement.classList.add("recipe");
+        if (recipe.type === "helper") recipeElement.classList.add("helper");
+        if (canCraft) recipeElement.classList.add("craftable");
+
+        const buttonClass = recipe.type === "helper" ? "helper-btn" : "craft-btn";
+        const buttonText = canCraft ? (recipe.type === 'seller' ? '✨ Craft & Sell' : '🌟 Craft & Use') : '❌ Missing Items';
+
+        recipeElement.innerHTML = `
+          <h3>${recipe.name} ${recipe.type === 'helper' ? '🌟' : '✨'}</h3>
+          <p>${recipe.description}</p>
+          <div class="ingredient-list">
+            <strong>📋 Requires:</strong><br>
+            ${recipe.ingredients.map(ing => `• ${ing}`).join('<br>')}
+          </div>
+          <p>${recipe.type === 'seller' ? `💰 Value: ${recipe.value} coins` : `🌟 Effect: 5 minute buff`}</p>
+          <button onclick="craftRecipe(recipes.find(r => r.name === '${recipe.name}'))" 
+                  class="${buttonClass}" ${canCraft ? '' : 'disabled'}>
+            ${buttonText}
+          </button>
+        `;
+        container.appendChild(recipeElement);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const eggsContainer = gebqs(".eggs");
+      const packsContainer = gebqs(".eggpacks");
+
+      eggs.forEach(egg => {
+        const eggElement = document.createElement("div");
+        eggElement.classList.add("egg");
+        eggElement.innerHTML = `
+          <h3 style="color:${egg.color}">${egg.name} 🥚</h3>
+          <p>💰 Price: ${egg.price} coins</p>
+          <p>⏱️ Hatch time: ${egg.delay / 1000} seconds</p>
+          <p>💎 Value: ${egg.value} coins</p>
+          <p>📈 Profit: ${egg.value - egg.price > 0 ? '+' : ''}${egg.value - egg.price} coins</p>
+          <button class="buy-egg">Buy & Hatch</button>
+        `;
+        const buyBtn = eggElement.querySelector(".buy-egg");
+        buyBtn.addEventListener("click", () => {
+          if (Number(coins) >= egg.price) {
+            coins = Number(coins) - egg.price;
+            updatetext();
+            buyBtn.disabled = true;
+            buyBtn.textContent = "Hatching... 🐣";
+            
+            const hatchTime = Math.floor(egg.delay * getTimeMultiplier());
+            
+            setTimeout(() => {
+              const baseGoldenChance = 0.001;
+              const goldenChance = baseGoldenChance * getGoldenChanceMultiplier();
+              const isGolden = Math.random() < goldenChance;
+              
+              addToInventory(egg.name, 1);
+              buys++;
+              updatetext();
+              buyBtn.disabled = false;
+              buyBtn.textContent = "Buy & Hatch";
+              
+              if (isGolden) {
+                alert(`✨🥇 [GOLD] GOLDEN ${egg.name.toUpperCase()} HATCHED! 🥇✨\nAdded to inventory! (5x golden bonus potential!)`);
+              } else {
+                alert(`🎉 ${egg.name} hatched! Added to inventory!`);
+              }
+            }, hatchTime);
+          } else {
+            alert("❌ Not enough coins!");
+          }
+        });
+        eggsContainer.appendChild(eggElement);
+      });
+
+      eggpacks.forEach(pack => {
+        const packElement = document.createElement("div");
+        packElement.classList.add("eggpack");
+        if (pack.rainbow) packElement.classList.add("rainbow-glow");
+        
+        packElement.innerHTML = `
+          <h3>${pack.name}${pack.rainbow ? " 🌈" : ""} 📦</h3>
+          <p>💰 Price: ${pack.price} coins</p>
+          <p>🎁 Includes: ${pack.eggs.join(", ")}</p>
+          ${pack.rainbow ? '<p>🌟 Rainbow bonus: +175% value!</p>' : ''}
+          <button class="buy-pack">Buy Pack</button>
+        `;
+        
+        const buyPackButton = packElement.querySelector(".buy-pack");
+        buyPackButton.addEventListener("click", () => {
+          if (Number(coins) >= pack.price) {
+            coins = Number(coins) - pack.price;
+            updatetext();
+            buyPackButton.disabled = true;
+            buyPackButton.textContent = "Opening... 📦";
+            setTimeout(() => {
+              buyPackButton.disabled = false;
+              buyPackButton.textContent = "Buy Pack";
+              const randomEggName = pack.eggs[Math.floor(Math.random() * pack.eggs.length)];
+              addToInventory(randomEggName, 1);
+              buys++;
+              updatetext();
+              alert(`🎉 ${pack.name} opened! You got a ${randomEggName}! Added to inventory!`);
+            }, 2000);
+          } else {
+            alert("❌ Not enough coins!");
+          }
+        });
+        packsContainer.appendChild(packElement);
+      });
+
+      const cmd = gebqs("#command");
+      const arg = gebqs("#input");
+      const run = gebqs("#run");
+
+      run.addEventListener("click", () => {
+        const command = cmd.value.trim().toLowerCase();
+        const argument = arg.value.trim();
+
+        if (command === "buy") {
+          const foundEgg = eggs.find(e => e.name.toLowerCase() === argument.toLowerCase());
+          if (foundEgg) {
+            addToInventory(foundEgg.name, 1);
+            buys++;
+            updatetext();
+            alert(`✨ Added ${foundEgg.name} to inventory!`);
+          } else {
+            alert(`❌ Egg not found: ${argument}`);
+          }
+        } else if (command === "setcoins") {
+          const amount = Number(argument);
+          if (!isNaN(amount)) {
+            setCoins(amount);
+            alert(`💰 Coins set to ${amount}`);
+          } else {
+            alert("❌ Invalid number");
+          }
+        } else if (command === "addcoins") {
+          const amount = Number(argument);
+          if (!isNaN(amount)) {
+            addCoins(amount);
+            alert(`💰 Added ${amount} coins`);
+          } else {
+            alert("❌ Invalid number");
+          }
+        } else if (command === "craft") {
+          const recipeName = argument.toLowerCase();
+          const foundRecipe = recipes.find(r => r.name.toLowerCase() === recipeName);
+          if (foundRecipe) {
+            // Admin craft - no ingredients needed!
+            if (!craftedItems[foundRecipe.name]) craftedItems[foundRecipe.name] = 0;
+            craftedItems[foundRecipe.name]++;
+
+            if (foundRecipe.type === "seller") {
+              // Special sound effect for bomb
+              if (foundRecipe.name.toLowerCase() === "bomb") {
+                playExplosionSound();
+                setTimeout(() => {
+                  alert(`💥 ADMIN BOOM! Crafted ${foundRecipe.name}!\nValue: ${foundRecipe.value} coins\nSold automatically! (No ingredients required) 💥`);
+                }, 100);
+              } else {
+                alert(`✨ Admin crafted ${foundRecipe.name}!\nValue: ${foundRecipe.value} coins\nSold automatically! (No ingredients required)`);
+              }
+              coins += foundRecipe.value;
+              updatetext();
+            } else if (foundRecipe.type === "helper") {
+              activateHelper(foundRecipe.name);
+              updatetext();
+              alert(`✨ Admin crafted ${foundRecipe.name}!\n${foundRecipe.description}\nBuff activated for 5 minutes! (No ingredients required)`);
+            }
+          } else {
+            alert(`❌ Recipe not found: ${argument}\nAvailable recipes: ${recipes.map(r => r.name).join(", ")}`);
+          }
+        } else {
+          alert(`❌ Unknown command: ${command}`);
+        }
+
+        cmd.value = "";
+        arg.value = "";
+      });
+
+      [cmd, arg].forEach(input => {
+        input.addEventListener("keypress", (e) => {
+          if (e.key === "Enter") run.click();
+        });
+      });
+
+      // Initialize displays
+      updatetext();
+      updateInventoryDisplay();
+      updateCraftingDisplay();
+
+      // Update crafting display when inventory changes
+      setInterval(() => {
+        updateCraftingDisplay();
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
